@@ -33,7 +33,10 @@
   .media { margin-top:12px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
   audio { flex:1 1 320px; max-width:100%; height:40px; }
   a.btn { display:inline-block; text-decoration:none; background:var(--accent); color:#fff; padding:8px 14px; border-radius:7px; font-size:.9rem; font-weight:600; }
-  a.btn.alt { background:#fff; color:var(--accent); border:1px solid var(--accent); }
+  button.btn { font-family:inherit; border:1px solid var(--accent); cursor:pointer; display:inline-block; padding:8px 14px; border-radius:7px; font-size:.9rem; font-weight:600; }
+  .btn.alt.done { background:var(--accent); color:#fff; }
+  .sermon.hl { box-shadow:0 0 0 3px var(--accent); }
+  .btn.alt { background:#fff; color:var(--accent); border:1px solid var(--accent); }
   .soon { color:var(--muted); font-style:italic; font-size:.9rem; }
   .empty { text-align:center; color:var(--muted); padding:40px 0; }
   footer { text-align:center; color:var(--muted); font-size:.85rem; padding:20px; }
@@ -141,7 +144,7 @@ function render() {
   });
   $("count").textContent = `${hits.length} of ${sermons.length} sermons`;
   $("list").innerHTML = hits.length ? hits.map(s => `
-    <article class="sermon">
+    <article class="sermon" id="s-${s.date}">
       <h2>${esc(s.title)}</h2>
       <div class="meta"><b>${esc(s.speaker)}</b> · ${prettyDate(s.date)}${s.scripture ? ` · ${esc(s.scripture)}` : ""}${s.series ? ` · <i>${esc(s.series)} series</i>` : ""}</div>
       ${s.questions.length ? `<ul class="qs">${s.questions.map(q => `<li>${esc(q)}</li>`).join("")}</ul>` : ""}
@@ -151,13 +154,34 @@ function render() {
                      <a class="btn" href="${esc(s.audio)}" download>Download MP3</a>`
                   : `<span class="soon">Audio coming soon</span>`}
         ${s.video ? `<a class="btn alt" href="${esc(s.video)}" target="_blank" rel="noopener">Watch on YouTube</a>` : ""}
+        <button class="btn alt share" data-date="${s.date}">Share</button>
       </div>
     </article>`).join("") : `<div class="empty">No sermons match. Try fewer words or clear the filters.</div>`;
 }
 document.querySelectorAll("input, select").forEach(el => el.addEventListener("input", render));
 $("clear").onclick = () => { document.querySelectorAll("input, select").forEach(el => el.value = ""); render(); };
-$("list").addEventListener("click", e => { const t = e.target.closest(".tag"); if (t) { $("topic").value = t.dataset.topic; render(); window.scrollTo({top:0, behavior:"smooth"}); } });
+$("list").addEventListener("click", async e => {
+  const sh = e.target.closest(".share");
+  if (sh) {
+    const s = sermons.find(x => x.date === sh.dataset.date);
+    const url = location.origin + location.pathname + "#s-" + s.date;
+    const text = `${s.title} by ${s.speaker} (${prettyDate(s.date)})${s.scripture ? ", " + s.scripture : ""}`;
+    if (navigator.share) { try { await navigator.share({ title: s.title, text, url }); } catch (err) {} return; }
+    try { await navigator.clipboard.writeText(text + "\n" + url); }
+    catch (err) { window.prompt("Copy this link:", url); return; }
+    sh.textContent = "Link copied!"; sh.classList.add("done");
+    setTimeout(() => { sh.textContent = "Share"; sh.classList.remove("done"); }, 2000);
+    return;
+  }
+  const t = e.target.closest(".tag"); if (t) { $("topic").value = t.dataset.topic; render(); window.scrollTo({top:0, behavior:"smooth"}); } });
 render();
+// Opening a shared link (…#s-2026-10-25) jumps to that sermon and highlights it.
+function showShared() {
+  const el = location.hash && document.getElementById(location.hash.slice(1));
+  if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("hl"); setTimeout(() => el.classList.remove("hl"), 3000); }
+}
+window.addEventListener("hashchange", showShared);
+showShared();
 </script>
 </body>
 </html>
