@@ -1,0 +1,39 @@
+# Rebuilds the podcast feed and publishes the website whenever anything changes.
+name: Publish site and podcast feed
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build feed.xml
+        run: node build-feed.js
+      - name: Draw cover art
+        run: |
+          pip install --quiet pillow
+          python3 make-cover.py
+      - name: Collect site files
+        run: |
+          mkdir _site
+          cp index.html sermons.js feed.xml cover.png _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
