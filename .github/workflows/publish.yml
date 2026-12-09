@@ -32,8 +32,8 @@ jobs:
         run: |
           mkdir _site
           cp index.html sermons.js feed.xml cover.png _site/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
