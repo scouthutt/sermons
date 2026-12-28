@@ -42,14 +42,14 @@ const add = (parent, tag, text, cls) => { const e = document.createElement(tag);
 EPISODES.split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#"))
   .map(l => l.split("|").map(s => s.trim()))
   .sort((a, b) => b[0].localeCompare(a[0]))
-  .forEach(([date, title, description, video, , seconds]) => {
+  .forEach(([date, title, description, video, seconds]) => {
     const ep = add(list, "article", "", "ep"); ep.id = "e-" + date;
     add(ep, "h2", title);
     const when = new Date(date + "T12:00:00").toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
     const s = Math.round(+seconds);
     add(ep, "div", `${when} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`, "meta");
     add(ep, "p", description);
-    const v = add(ep, "video"); v.controls = true; v.preload = "none"; v.playsInline = true; v.src = video; v.poster = "stills/" + date + ".jpg";
+    const v = add(ep, "video"); v.controls = true; v.preload = "none"; v.playsInline = true; v.src = "videos/" + video; v.poster = "stills/" + date + ".jpg";
     v.setAttribute("aria-label", title);
   });
 if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();

@@ -8,11 +8,13 @@ const cfg = JSON.parse(fs.readFileSync(here("podcast.json"), "utf8"));
 const src = fs.readFileSync(here("episodes.js"), "utf8");
 const data = src.slice(src.indexOf("`") + 1, src.lastIndexOf("`"));
 const episodes = data.split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#")).map(line => {
-  const [date = "", title = "", description = "", video = "", bytes = "", seconds = ""] = line.split("|").map(s => s.trim());
-  // A missing size or length would publish a broken episode, so stop here instead.
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !title || !/^https:\/\/\S+\.mp4$/.test(video) || !(+bytes > 0) || !(+seconds > 0))
+  const [date = "", title = "", description = "", video = "", seconds = ""] = line.split("|").map(s => s.trim());
+  // A missing video or length would publish a broken episode, so stop here instead.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !title || !/^[\w-]+\.mp4$/.test(video) || !(+seconds > 0))
     throw new Error("Incomplete line in episodes.js: " + line);
-  return { date, title, description, video, bytes: +bytes, seconds: Math.round(+seconds) };
+  const file = here("videos/" + video);
+  if (!fs.existsSync(file)) throw new Error("Video not found: sunday-welcome/videos/" + video);
+  return { date, title, description, video: cfg.link + "videos/" + video, bytes: fs.statSync(file).size, seconds: Math.round(+seconds) };
 }).sort((a, b) => b.date.localeCompare(a.date));
 
 const x = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
