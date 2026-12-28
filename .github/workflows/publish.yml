@@ -35,7 +35,7 @@ jobs:
           mkdir -p _site/sunday-welcome
           cp index.html sermons.js feed.xml cover.png _site/
           cd sunday-welcome
-          cp -r index.html episodes.js feed.xml cover.jpg stills ../_site/sunday-welcome/
+          cp -r index.html episodes.js feed.xml cover.jpg stills videos ../_site/sunday-welcome/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
