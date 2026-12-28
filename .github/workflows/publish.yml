@@ -23,15 +23,19 @@ jobs:
         with:
           node-version: 20
       - name: Build feed.xml
-        run: node build-feed.js
+        run: |
+          node build-feed.js
+          node sunday-welcome/build-feed.js
       - name: Draw cover art
         run: |
           pip install --quiet pillow
           python3 make-cover.py
       - name: Collect site files
         run: |
-          mkdir _site
+          mkdir -p _site/sunday-welcome
           cp index.html sermons.js feed.xml cover.png _site/
+          cd sunday-welcome
+          cp -r index.html episodes.js feed.xml cover.jpg stills ../_site/sunday-welcome/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
