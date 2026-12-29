@@ -1,7 +1,7 @@
 // Builds daily-reading/feed.xml: the read-aloud Bible readings for today and the past week.
 // The player on greenhills.church/daily-bible-reading/ shows the newest one.
-// GitHub runs this every night (see .github/workflows/publish.yml). The plan repeats
-// every year, so nothing here needs changing on January 1.
+// GitHub runs this every night (see .github/workflows/publish.yml). The 52-week plan repeats
+// every year (see go/plan.js), so nothing here needs changing on January 1.
 //   node daily-reading/build-feed.js            build the feed
 //   node daily-reading/build-feed.js --today    print today's date in Nashville
 const fs = require("fs");
@@ -14,9 +14,10 @@ const AUTHOR = "Church of Christ in Green Hills";
 const DAYS = 8;
 const DAY = 86400000;
 
-// Midnight in Nashville is 5 or 6 hours behind UTC, so ask for the local date by name.
-const today = process.env.READING_DATE ||
-  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const plan = require("./go/plan.js");
+const FIRST = "2026-12-29"; // the day this plan replaced the one before it
+
+const today = process.env.READING_DATE || plan.today();
 if (process.argv.includes("--today")) { console.log(today); process.exit(); }
 
 const { audio, readings } = JSON.parse(fs.readFileSync(here("readings.json"), "utf8"));
@@ -26,14 +27,14 @@ const items = [];
 for (let i = 0; i < DAYS; i++) {
   const d = new Date(Date.parse(today + "T00:00:00Z") - i * DAY);
   const iso = d.toISOString().slice(0, 10);
-  // 25 readings a month; the last one repeats until the 1st.
-  const key = iso.slice(5, 7) + "-" + String(Math.min(d.getUTCDate(), 25)).padStart(2, "0");
+  if (iso < FIRST) break;
+  const key = plan.reading(iso);
   const r = readings[key];
   if (!r || !r.file || !(r.bytes > 0) || !(r.seconds > 0)) throw new Error("Reading missing from readings.json: " + key);
   const day = d.toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" });
   items.push(`    <item>
-      <title>${x(day + ": " + r.passages)}</title>
-      <description>${x("Today's four readings, read aloud from the World English Bible: " + r.passages + ".")}</description>
+      <title>${x(day + ": " + r.passage)}</title>
+      <description>${x("Today's reading, read aloud from the World English Bible: " + r.passage + " · The Lord's Prayer.")}</description>
       <enclosure url="${x(audio + r.file)}" length="${r.bytes}" type="audio/mpeg"/>
       <guid isPermaLink="false">daily-reading-${iso}</guid>
       <link>${x(LINK)}</link>
@@ -50,7 +51,7 @@ fs.writeFileSync(here("feed.xml"), `<?xml version="1.0" encoding="UTF-8"?>
     <link>${LINK}</link>
     <atom:link href="${FEED}" rel="self" type="application/rss+xml"/>
     <language>en-us</language>
-    <description>Each day's four Bible readings, read aloud. World English Bible, public domain recording from AudioTreasure.com and PublicDomainAudioBibles.com.</description>
+    <description>Each day's Bible reading from the 52 Week Bible Reading Plan, read aloud. World English Bible, public domain recording from AudioTreasure.com and PublicDomainAudioBibles.com.</description>
     <itunes:author>${x(AUTHOR)}</itunes:author>
     <itunes:explicit>false</itunes:explicit>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
