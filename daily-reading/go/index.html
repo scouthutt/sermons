@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Opening the reading…</title>
+<!-- The Previous and Next links on greenhills.church/daily-bible-reading/ come here:
+     go/?previous and go/?next. This finds today's date in Nashville and opens the
+     reading page for the day before or after. 25 readings a month, every year. -->
+<script>
+(function () {
+  var base = "https://greenhills.church/daily-bible-reading/";
+  var months = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+  var step = { "?previous": -1, "?next": 1 }[location.search];
+  if (!step) return location.replace(base);
+  var part = {};
+  new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "numeric", day: "numeric" })
+    .formatToParts(new Date()).forEach(function (p) { part[p.type] = Number(p.value); });
+  var n = ((part.month - 1) * 25 + Math.min(part.day, 25) - 1 + step + 300) % 300;
+  location.replace(base + months[Math.floor(n / 25)] + "-" + (n % 25 + 1) + "/");
+})();
+</script>
+</head>
+<body><p><a href="https://greenhills.church/daily-bible-reading/">Go to today's reading</a></p></body>
+</html>
