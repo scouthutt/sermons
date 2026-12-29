@@ -68,7 +68,7 @@ jobs:
         run: |
           mkdir -p _site/sunday-welcome _site/daily-reading
           cp index.html sermons.js feed.xml cover.png _site/
-          cp -r daily-reading/feed.xml daily-reading/go _site/daily-reading/
+          cp -r daily-reading/feed.xml daily-reading/readings.json daily-reading/go _site/daily-reading/
           if [ -f daily-reading/today.mp3 ]; then cp daily-reading/today.mp3 _site/daily-reading/; fi
           cd sunday-welcome
           cp -r index.html episodes.js feed.xml cover.jpg stills videos ../_site/sunday-welcome/
