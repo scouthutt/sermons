@@ -1,18 +1,45 @@
-# Rebuilds the podcast feed and publishes the website whenever anything changes.
+# Rebuilds the podcast feeds and publishes the website whenever anything changes,
+# and every night so the daily Bible reading player moves to the new day.
 name: Publish site and podcast feed
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # Soon after midnight in Nashville (05:00 UTC in summer, 06:00 in winter).
+    # GitHub can start late or skip a run, so later runs act as backups; they
+    # stop early when today's reading is already published.
+    - cron: "9 5-8 * * *"
+    - cron: "39 9,11,13 * * *"
 permissions:
   contents: read
   pages: write
   id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        run: |
+          publish=true
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            today=$(node daily-reading/build-feed.js --today)
+            if curl -fsSL --max-time 30 "https://scouthutt.github.io/sermons/daily-reading/feed.xml?t=$(date +%s)" | grep -q "daily-reading-$today<"; then
+              publish=false
+              echo "The reading for $today is already published."
+            fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
   publish:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    # On this job only, so a nightly run with nothing to do never cancels a publish.
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -22,18 +49,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Build feed.xml
+      - name: Build feeds
+        env:
+          # A nightly run must not replace good sermon details with blanks if
+          # Internet Archive is down; it stops instead, and a later run retries.
+          REQUIRE_SIZES: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: |
           node build-feed.js
           node sunday-welcome/build-feed.js
+          node daily-reading/build-feed.js
       - name: Draw cover art
         run: |
           pip install --quiet pillow
           python3 make-cover.py
       - name: Collect site files
         run: |
-          mkdir -p _site/sunday-welcome
+          mkdir -p _site/sunday-welcome _site/daily-reading
           cp index.html sermons.js feed.xml cover.png _site/
+          cp daily-reading/feed.xml _site/daily-reading/
           cd sunday-welcome
           cp -r index.html episodes.js feed.xml cover.jpg stills videos ../_site/sunday-welcome/
       - uses: actions/upload-pages-artifact@v5

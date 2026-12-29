@@ -37,6 +37,7 @@ async function fileInfo(url) {
   const items = [];
   for (const s of sermons) {
     const { size, seconds } = await fileInfo(s.audio);
+    if (process.env.REQUIRE_SIZES && (!size || !seconds)) throw new Error("No file details from Internet Archive for " + s.audio);
     const [y, mo, d] = s.date.split("-").map(Number);
     const pub = new Date(Date.UTC(y, mo - 1, d, 16, 0, 0)).toUTCString(); // Sunday ~10 AM Central
     const qs = (s.questions.match(/[^?]+\?/g) || []).map(q => q.trim());
