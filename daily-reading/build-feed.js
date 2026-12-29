@@ -33,7 +33,7 @@ for (let i = 0; i < DAYS; i++) {
   const day = d.toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" });
   items.push(`    <item>
       <title>${x(day + ": " + r.passages)}</title>
-      <description>${x("Today's four readings, read aloud from the World English Bible: " + r.passages + ".")}</description>
+      <description>${x("Today's readings, read aloud from the World English Bible: " + r.passages + " · The Lord's Prayer.")}</description>
       <enclosure url="${x(audio + r.file)}" length="${r.bytes}" type="audio/mpeg"/>
       <guid isPermaLink="false">daily-reading-${iso}</guid>
       <link>${x(LINK)}</link>

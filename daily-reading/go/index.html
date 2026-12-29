@@ -8,7 +8,7 @@
 <!-- Links on greenhills.church/daily-bible-reading/ that depend on the date come here.
      It works out today's date in Nashville (25 readings a month, every year), then opens:
        go/?previous  go/?next   the reading page for the day before or after
-       go/?ESV  (KJV, NKJV, MSG, NIV)   today's four passages on BibleGateway.com -->
+       go/?ESV  (KJV, NKJV, MSG, NIV)   today's four passages and the Lord's Prayer on BibleGateway.com -->
 <script>
 (function () {
   var base = "https://greenhills.church/daily-bible-reading/";
@@ -29,7 +29,9 @@
     var search = all.readings[two(part.month) + "-" + two(day)].passages
       .replace(/ · /g, "; ").replace(/–/g, "-")
       // One-chapter books: "Jude 1-7" would open the whole letter.
-      .replace(/\b(Obadiah|Philemon|Jude|2 John|3 John) (?=\d+(-\d+)?(;|$))/g, "$1 1:");
+      .replace(/\b(Obadiah|Philemon|Jude|2 John|3 John) (?=\d+(-\d+)?(;|$))/g, "$1 1:")
+      // The Lord's Prayer is the last reading every day.
+      + "; Matthew 6:9-13";
     location.replace("https://www.biblegateway.com/passage/?search=" + encodeURIComponent(search) + "&version=" + want);
   }).catch(function () { location.replace(base); });
 })();
