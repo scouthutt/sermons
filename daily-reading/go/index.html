@@ -6,32 +6,20 @@
 <meta name="robots" content="noindex">
 <title>Opening the reading…</title>
 <!-- Links on greenhills.church/daily-bible-reading/ that depend on the date come here.
-     It works out today's date in Nashville (25 readings a month, every year), then opens:
+     It works out today's reading in Nashville (see plan.js), then opens:
        go/?previous  go/?next   the reading page for the day before or after
-       go/?ESV  (KJV, NKJV, MSG, NIV)   today's four passages and the Lord's Prayer on BibleGateway.com -->
+       go/?ESV  (KJV, NKJV, MSG, NIV)   today's reading and the Lord's Prayer on BibleGateway.com -->
+<script src="plan.js"></script>
 <script>
 (function () {
   var base = "https://greenhills.church/daily-bible-reading/";
-  var months = ["january","february","march","april","may","june","july","august","september","october","november","december"];
   var want = location.search.slice(1);
-  var part = {};
-  new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", month: "numeric", day: "numeric" })
-    .formatToParts(new Date()).forEach(function (p) { part[p.type] = Number(p.value); });
-  var day = Math.min(part.day, 25);
+  var today = plan.reading(plan.today());
   var step = { previous: -1, next: 1 }[want];
-  if (step) {
-    var n = ((part.month - 1) * 25 + day - 1 + step + 300) % 300;
-    return location.replace(base + months[Math.floor(n / 25)] + "-" + (n % 25 + 1) + "/");
-  }
+  if (step) return location.replace(base + plan.move(today, step) + "/");
   if (["ESV", "KJV", "NKJV", "MSG", "NIV"].indexOf(want) < 0) return location.replace(base);
-  var two = function (x) { return (x < 10 ? "0" : "") + x; };
   fetch("../readings.json").then(function (r) { return r.json(); }).then(function (all) {
-    var search = all.readings[two(part.month) + "-" + two(day)].passages
-      .replace(/ · /g, "; ").replace(/–/g, "-")
-      // One-chapter books: "Jude 1-7" would open the whole letter.
-      .replace(/\b(Obadiah|Philemon|Jude|2 John|3 John) (?=\d+(-\d+)?(;|$))/g, "$1 1:")
-      // The Lord's Prayer is the last reading every day.
-      + "; Matthew 6:9-13";
+    var search = all.readings[today].passage.replace(/–/g, "-") + "; Matthew 6:9-13";
     location.replace("https://www.biblegateway.com/passage/?search=" + encodeURIComponent(search) + "&version=" + want);
   }).catch(function () { location.replace(base); });
 })();
